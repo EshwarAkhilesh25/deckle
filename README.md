@@ -26,7 +26,9 @@ You need JDK 21 to 24 and Node.js 22 or later:
 
 This starts three servers, a load balancer and a temporary database. Open http://localhost:8090 and sign in as `asha@example.com`, and in a private window as `ravi@example.com`. The password is `demo-password`.
 
-**A good first tour:** open "How we built the boat" in both windows and write in both. Then open **Connection** and
+A short tour starts the first time you open the app. The handbook at http://localhost:8090/handbook explains every feature, with steps and pictures.
+
+**To see what makes it special:** open "How we built the boat" in both windows and write in both. Then open **Connection** and
 
 1. crash the server you are connected to, and keep typing,
 2. switch on **Work offline**, write something in both windows, and switch it off again,

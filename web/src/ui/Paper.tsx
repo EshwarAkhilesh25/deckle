@@ -18,7 +18,7 @@ export type PaperHandle = {
 
 type Props = {
   id: string; account: string; comments: Comment[]; active: string | null;
-  onReady: (session: Session, quill: Quill) => void; onComments: () => void; onComment: (id: string) => void;
+  onReady: (session: Session, quill: Quill) => void; onOpened: () => void; onComments: () => void; onComment: (id: string) => void;
 };
 
 /** A range of the page for a range of the text. */
@@ -55,14 +55,14 @@ function highlight(name: string, ranges: (Range | null)[]) {
 }
 
 /** The sheet people write on: the editor, connected to a session, with everybody's cursors. */
-export const Paper = forwardRef<PaperHandle, Props>(function Paper({ id, account, comments, active, onReady, onComments, onComment }, handle) {
+export const Paper = forwardRef<PaperHandle, Props>(function Paper({ id, account, comments, active, onReady, onOpened, onComments, onComment }, handle) {
   const holder = useRef<HTMLDivElement>(null);
   const carets = useRef<HTMLDivElement>(null);
   const parts = useRef<{ quill: Quill; session: Session } | null>(null);
   const shown = useRef({ comments, active });
   const redraw = useRef(() => {});
-  const calls = useRef({ onComments, onComment });
-  calls.current = { onComments, onComment };
+  const calls = useRef({ onOpened, onComments, onComment });
+  calls.current = { onOpened, onComments, onComment };
 
   useEffect(() => {
     shown.current = { comments, active };
@@ -184,6 +184,7 @@ export const Paper = forwardRef<PaperHandle, Props>(function Paper({ id, account
     redraw.current = schedule;
 
     let mayWrite = false;
+    let opened = false;
     const stopWatching = session.subscribe(() => {
       const { role, status, seq } = session.view;
       // Writing goes on while the connection is away, but not before the document is there.
@@ -194,6 +195,11 @@ export const Paper = forwardRef<PaperHandle, Props>(function Paper({ id, account
         if (write && seq === 0) quill.focus();
       }
       schedule();
+      if (!opened && session.site >= 0) {
+        opened = true;
+        // The text itself arrives right after the state of the connection.
+        setTimeout(() => calls.current.onOpened());
+      }
     });
     const resized = new ResizeObserver(schedule);
     resized.observe(quill.root);

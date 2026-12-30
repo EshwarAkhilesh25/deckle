@@ -3,13 +3,24 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { call, type Comment, type Lab, type Me, Refusal } from "../api";
 import type { Id } from "../engine/text";
 import type { Session, View } from "../live/session";
+import { isFreshPracticePage, PRACTICE } from "../practice";
 import { Paper, type PaperHandle } from "../ui/Paper";
+import { Tour, useTour, type Stop } from "../ui/Tour";
 import { Toolbar } from "../ui/Toolbar";
 import { Button, colorOf, Initial, Link, say } from "../ui/kit";
 import { CommentsPanel } from "./CommentsPanel";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { History } from "./History";
 import { ShareDialog } from "./ShareDialog";
+
+const TOUR: Stop[] = [
+  { target: ".page", title: "This is your page", text: "Just start typing. Every letter is saved as you go, and others see it right away." },
+  { target: ".tools", title: "Make it look right", text: "Headings, lists and links are here. The speech bubble adds a comment to the words you have selected." },
+  { target: ".saved", title: "Is it saved?", text: "This always tells you. It also says so when you are offline and your changes are waiting." },
+  { target: ".bar > .button", title: "Write with others", text: "Invite people by email or send them a link. You decide whether they can write or only read." },
+  { target: ".bar nav button:nth-child(2)", title: "Travel back in time", text: "Watch how the document was written, letter by letter, and bring back any earlier version." },
+  { target: ".bar nav button:nth-child(3)", title: "Look behind the scenes", text: "See which server you are connected to, or switch to working offline and keep writing." },
+];
 
 type Panel = "comments" | "connection" | null;
 
@@ -47,6 +58,9 @@ function Workspace({ id, me }: { id: string; me: Me }) {
   const [past, setPast] = useState(false);
   const [lab, setLab] = useState<Lab | null>(null);
 
+  const [ready, setReady] = useState(false);
+  const tour = useTour("page", me.id, ready);
+
   const loadComments = useCallback(() => { call<Comment[]>("GET", `/documents/${id}/comments`).then(setComments, () => {}); }, [id]);
   useEffect(loadComments, [loadComments]);
   // Only the demo has a laboratory. Elsewhere this answers "not found".
@@ -64,12 +78,13 @@ function Workspace({ id, me }: { id: string; me: Me }) {
       {session && <Bar id={id} session={session} panel={panel} setPanel={setPanel} open={comments.filter((c) => !c.parentId && !c.resolved).length} onShare={() => setSharing(true)} onHistory={() => setPast(true)} />}
       {session && <Tools session={session} quill={quill} onComment={comment} />}
       <div className="desk">
-        <Paper ref={paper} id={id} account={me.id} comments={comments} active={active} onReady={(s, q) => { setSession(s); setQuill(q); }} onComments={loadComments} onComment={(commentId) => { setActive(commentId); setPanel("comments"); }} />
+        <Paper ref={paper} id={id} account={me.id} comments={comments} active={active} onReady={(s, q) => { setSession(s); setQuill(q); }} onOpened={() => { if (isFreshPracticePage(id)) paper.current?.restore(PRACTICE); setReady(true); }} onComments={loadComments} onComment={(commentId) => { setActive(commentId); setPanel("comments"); }} />
       </div>
       {panel === "comments" && session && (
         <CommentsPanel id={id} session={session} comments={comments} active={active} draft={draft} setActive={(c) => { setActive(c?.id ?? null); if (c) paper.current?.reveal(c); }} setDraft={setDraft} onChange={loadComments} onClose={() => setPanel(null)} />
       )}
       {panel === "connection" && session && <ConnectionPanel id={id} session={session} lab={lab} setLab={setLab} onClose={() => setPanel(null)} />}
+      {tour.running && !past && <Tour stops={TOUR} onEnd={tour.end} />}
       {sharing && <ShareDialog id={id} me={me} onClose={() => setSharing(false)} />}
       {past && session && <History id={id} canRestore={session.view.role !== "VIEWER"} onClose={() => setPast(false)} onRestore={(content) => { paper.current?.restore(content); setPast(false); say("The earlier version is back. Undo brings the newer one back again."); }} />}
     </div>

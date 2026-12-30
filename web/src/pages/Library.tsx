@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { call, type Me, type Summary } from "../api";
 import { go } from "../router";
+import { openPracticePage } from "../practice";
 import { ago, Button, colorOf, Dialog, Initial, Link, say } from "../ui/kit";
 import { Sheet } from "../ui/Sheet";
+import { Tour, useTour, type Stop } from "../ui/Tour";
+
+const TOUR: Stop[] = [
+  { target: ".heading .button", title: "Welcome to Deckle", text: "Here you write documents together with others, at the same time. This button starts a new one." },
+  { target: ".shelf li, .empty", title: "Your documents", text: "Everything you own or that others share with you appears here. Click a page to open it." },
+  { target: ".top input", title: "Find anything", text: "Search looks through titles and through the text of every document." },
+  { target: ".welcome", title: "Learn by trying", text: "The practice page has small tasks for you. The handbook explains everything with pictures." },
+];
 
 export function Library({ me, onLeave }: { me: Me; onLeave: () => void }) {
   const [search, setSearch] = useState("");
   const [documents, setDocuments] = useState<Summary[] | null>(null);
   const [problem, setProblem] = useState("");
+  const tour = useTour("home", me.id, documents !== null);
   const [deleting, setDeleting] = useState<Summary | null>(null);
 
   const load = useCallback(async () => {
@@ -52,6 +62,7 @@ export function Library({ me, onLeave }: { me: Me; onLeave: () => void }) {
       <header className="top">
         <Link href="/" className="brand">Deckle</Link>
         <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search titles and text" aria-label="Search titles and text" />
+        <Link href="/handbook" className="help">Handbook</Link>
         <span className="account"><Initial name={me.name} color="var(--ink)" /> {me.name}</span>
         <Button className="button quiet" onPress={async () => { await call("DELETE", "/session"); onLeave(); }}>Sign out</Button>
       </header>
@@ -81,7 +92,21 @@ export function Library({ me, onLeave }: { me: Me; onLeave: () => void }) {
             </li>
           ))}
         </ul>
+        {!search && (
+          <section className="welcome" aria-label="Getting to know Deckle">
+            <div>
+              <h2>Getting to know Deckle</h2>
+              <p>Try everything on a page of your own, or read how it works, step by step and with pictures.</p>
+            </div>
+            <div className="actions">
+              <Button onPress={openPracticePage}>Open a practice page</Button>
+              <Link href="/handbook" className="button quiet">Read the handbook</Link>
+              <button className="plain" onClick={tour.start}>Take the tour</button>
+            </div>
+          </section>
+        )}
       </main>
+      {tour.running && <Tour stops={TOUR} onEnd={tour.end} />}
       {deleting && (
         <Dialog title="Delete this document?" onClose={() => setDeleting(null)}>
           <p>“{deleting.title}” disappears for everyone it is shared with.</p>

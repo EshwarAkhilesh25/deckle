@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { call, type Me } from "../api";
 import { go } from "../router";
-import { Form, type FieldProps } from "../ui/kit";
+import { Form, Link, type FieldProps } from "../ui/kit";
 import { Sheet } from "../ui/Sheet";
 
 const email: FieldProps = { name: "email", label: "Email", type: "email", autoComplete: "email" };
@@ -26,6 +26,7 @@ export function SignIn({ register, onEnter }: { register: boolean; onEnter: (me:
           {register ? "Already have an account? " : "New here? "}
           <a href={other} onClick={(event) => { event.preventDefault(); go(other); }}>{register ? "Sign in" : "Create an account"}</a>
         </p>
+        <p className="below">Curious first? <Link href="/handbook">Read the handbook</Link></p>
       </div>
       <div className="demo" aria-hidden="true">
         <Sheet>
