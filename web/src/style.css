@@ -58,6 +58,17 @@ input:not([type=range], [type=checkbox]), select, textarea { background: #fff; b
 .demo mark.b { background: none; border-color: #1f5fbf; }
 .demo mark.b i { background: #1f5fbf; }
 
+.why { background: #fff; padding: clamp(3rem, 8vw, 6rem) max(2rem, calc(50vw - 34rem)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem 5rem; }
+.why h2 { font: 700 clamp(1.8rem, 3.6vw, 2.5rem)/1.1 var(--text); letter-spacing: -.025em; text-wrap: balance; margin-bottom: 1.2rem; }
+.why p { font-size: 1.08rem; }
+.why .question { font: italic 1.35rem/1.45 var(--text); border-left: 5px solid var(--red); padding-left: 1.2rem; margin: 1.6rem 0; }
+.why dl div { padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.why dl div:first-child { padding-top: 0; border: 0; }
+.why dt { font-weight: 700; font-size: 1.12rem; }
+.why dd { color: var(--soft); }
+.why .maker { grid-column: 1 / -1; color: var(--soft); font-size: 1rem; }
+html { scroll-behavior: smooth; }
+
 /* Library */
 .library { max-width: 82rem; margin: auto; padding: 2.4rem 1.5rem 5rem; }
 .heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.8rem; }
@@ -238,6 +249,7 @@ dialog::backdrop { background: rgb(22 33 58 / .5); }
 @media (max-width: 60rem) {
   .enter { grid-template-columns: minmax(0, 28rem); gap: 3rem; }
   .demo { display: none; }
+  .why { grid-template-columns: minmax(0, 1fr); }
   .handbook { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   .handbook nav { position: static; }
   .workspace.with-panel { grid-template-columns: minmax(0, 1fr); }

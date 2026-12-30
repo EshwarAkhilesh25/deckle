@@ -6,6 +6,10 @@ The merging algorithm is written from scratch, in Java for the servers and in Ty
 
 ![Two people writing, with the connection panel open](docs/editor.png)
 
+## Why, when there is Google Docs?
+
+Deckle doesn't try to replace it. It was built to solve the hard problem behind it: how can many people change the same sentence at once, on different servers, without losing a single letter? And it shows the solution at work, down to crashing a server while you type.
+
 ## What it does
 
 - **Merges instead of locking.** Everyone edits their own copy. All copies always end up identical, whatever order the edits arrive in.
