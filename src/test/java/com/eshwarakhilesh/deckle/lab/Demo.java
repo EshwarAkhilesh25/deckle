@@ -6,6 +6,7 @@ import com.eshwarakhilesh.deckle.text.Op;
 import com.eshwarakhilesh.deckle.text.SharedText;
 import com.eshwarakhilesh.deckle.text.Span;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.util.List;
 import java.util.Map;
@@ -41,8 +42,11 @@ public class Demo {
 
   /** 8090, or any free port if something else is already using it. */
   private static int freePort() {
-    try (ServerSocket socket = new ServerSocket(8090)) {
-      return socket.getLocalPort();
+    // Windows treats "only this computer" and "every network" as separate, so both are tried.
+    try {
+      new ServerSocket(8090, 1, InetAddress.getLoopbackAddress()).close();
+      new ServerSocket(8090).close();
+      return 8090;
     } catch (IOException e) {
       return 0;
     }
