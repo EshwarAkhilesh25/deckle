@@ -3,38 +3,13 @@ import Delta from "quill-delta";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { call, type Writer, type WritingSession } from "../api";
 import { textDelta, type DeltaOp } from "../engine/delta";
-import { SharedText, type Marks, type Op, type State } from "../engine/text";
+import { Past, type PastChange } from "../engine/replay";
+import type { Marks } from "../engine/text";
 import { Button, clock, colorOf, COLORS } from "../ui/kit";
 import { FORMATS } from "../ui/Paper";
 
-type PastChange = { seq: number; site: number; createdAt: string; ops: Op[] };
-
 const Parchment = Quill.import("parchment") as typeof import("parchment");
 Quill.register(new Parchment.ClassAttributor("author", "author", { scope: Parchment.Scope.INLINE }), true);
-
-/** Steps between saved copies, so that going back doesn't replay everything. */
-const STEP = 250;
-
-/** Rebuilds any moment of the past from the same changes that built the document. */
-class Past {
-  private copies: State[] = [new SharedText().state()];
-  private text = new SharedText();
-  private at = 0;
-  constructor(readonly changes: PastChange[]) {}
-
-  goTo(count: number) {
-    const copy = Math.min(this.copies.length - 1, Math.floor(count / STEP));
-    if (count < this.at || copy * STEP > this.at) {
-      this.text = new SharedText(this.copies[copy]);
-      this.at = copy * STEP;
-    }
-    while (this.at < count) {
-      this.changes[this.at++].ops.forEach((op) => this.text.apply(op));
-      if (this.at === this.copies.length * STEP) this.copies.push(this.text.state());
-    }
-    return this.text;
-  }
-}
 
 /** Shows how a document came to be, letter by letter, with a colour for each writer. */
 export function History({ id, canRestore, onClose, onRestore }: { id: string; canRestore: boolean; onClose: () => void; onRestore: (content: DeltaOp[]) => void }) {
@@ -48,7 +23,7 @@ export function History({ id, canRestore, onClose, onRestore }: { id: string; ca
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [problem, setProblem] = useState("");
-  const total = past?.changes.length ?? 0;
+  const total = past?.length ?? 0;
 
   useEffect(() => {
     let current = true;
@@ -63,8 +38,9 @@ export function History({ id, canRestore, onClose, onRestore }: { id: string; ca
       if (!current) return;
       setWriters(who);
       setSessions(when);
-      setPast(new Past(changes));
-      setPosition(changes.length);
+      const loaded = new Past(changes);
+      setPast(loaded);
+      setPosition(loaded.length);
     };
     load().catch((error: Error) => current && setProblem(error.message));
     return () => { current = false; };
@@ -92,9 +68,10 @@ export function History({ id, canRestore, onClose, onRestore }: { id: string; ca
   // However long the document, playing it takes about fifteen seconds at most.
   useEffect(() => {
     if (!playing) return;
-    const perSecond = Math.max(12, total / 15);
+    const perSecond = Math.max(25, total / 15);
     const start = performance.now();
-    const from = position >= total ? 0 : position;
+    // The very first moment is an empty page, which looks like a mistake. So the first letters are there.
+    const from = position >= total ? 1 : position;
     let frame = requestAnimationFrame(function step(now) {
       const next = Math.min(total, from + Math.floor(((now - start) / 1000) * perSecond));
       setPosition(next);
@@ -107,7 +84,7 @@ export function History({ id, canRestore, onClose, onRestore }: { id: string; ca
   }, [playing, total]);
 
   const restore = useCallback(() => onRestore(textDelta(past!.goTo(position))), [past, position, onRestore]);
-  const moment = past?.changes[Math.max(0, position - 1)];
+  const moment = past?.changeAt(position);
   const names = [...new Map(writers.map((writer) => [writer.name, writer])).values()];
 
   return (
@@ -121,14 +98,19 @@ export function History({ id, canRestore, onClose, onRestore }: { id: string; ca
         <button className="button quiet" onClick={onClose}>Back to writing</button>
       </header>
       <div className="then">
-        <div className="page" ref={holder}>{problem && <p className="wrong">{problem}</p>}</div>
+        <div>
+          <p className="replaying" role="status">
+            {playing ? `Replaying how this was written, from the first letter: ${Math.round((100 * position) / total)}%` : position < total ? "This is an earlier version. Press Play to continue from here." : total > 0 ? "This is the latest version. Press Play to watch how it was written." : ""}
+          </p>
+          <div className="page" ref={holder}>{problem && <p className="wrong">{problem}</p>}</div>
+        </div>
         <aside>
           <h3>Writers</h3>
           <ul className="legend">{names.map((writer) => <li key={writer.site}><i style={{ background: colorOf(writer.color) }} />{writer.name}</li>)}</ul>
           <h3>Sessions</h3>
           <ul className="sessions">
             {sessions.map((session) => (
-              <li key={session.firstSeq}><button aria-current={position >= session.firstSeq && position <= session.lastSeq} onClick={() => { setPlaying(false); setPosition(session.lastSeq); }}><b>{clock.format(new Date(session.endedAt))}</b>{session.people.join(", ")}</button></li>
+              <li key={session.firstSeq}><button aria-current={!!moment && moment.seq >= session.firstSeq && moment.seq <= session.lastSeq} onClick={() => { setPlaying(false); setPosition(past!.endOf(session.lastSeq)); }}><b>{clock.format(new Date(session.endedAt))}</b>{session.people.join(", ")}</button></li>
             ))}
           </ul>
           {total === 0 && past && <p className="soft">Nobody has written anything yet.</p>}

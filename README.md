@@ -94,7 +94,7 @@ nginx, three servers, Redis and PostgreSQL start, and Deckle is at http://localh
 ./gradlew build
 ```
 
-41 tests: 35 in Java and 6 in TypeScript. They start real servers with a real PostgreSQL and Redis, and nothing is mocked. Among them:
+43 tests: 35 in Java and 8 in TypeScript. They start real servers with a real PostgreSQL and Redis, and nothing is mocked. Among them:
 
 - 1,500 random editing sessions in which edits arrive in different orders
 - 40 recorded sessions that Java and TypeScript must merge to the same result

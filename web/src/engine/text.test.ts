@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { join, pack } from "../live/outbox";
 import cases from "./cases.json";
 import { changeText, editDelta, textDelta, type DeltaOp } from "./delta";
+import { Past } from "./replay";
 import { SharedText, type Op, type State } from "./text";
 
 /** A small random generator that gives the same numbers on every run. */
@@ -91,6 +92,34 @@ describe("the engine", () => {
     ]);
     expect(dropped).toBe(true);
     expect(ops).toEqual([{ i: [2, 1], a: null, t: "click", m: { bold: true } }]);
+  });
+});
+
+describe("the replay", () => {
+  test("shows a pasted text growing and ends with the real document", () => {
+    const text = new SharedText();
+    const change = (seq: number, delta: DeltaOp[]) => ({ seq, site: 1, createdAt: "", ops: changeText(text, 1, delta).ops });
+    const past = new Past([
+      change(1, [{ insert: "A page that was pasted in one go." }, { insert: "\n", attributes: { header: 1 } }]),
+      change(2, [{ retain: 2 }, { delete: 5 }]),
+      change(3, [{ retain: 2, attributes: { bold: true } }]),
+    ]);
+    expect(past.length).toBeGreaterThan(15);
+    const lengths = Array.from({ length: past.endOf(1) }, (_, step) => past.goTo(step + 1).toString().length);
+    expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
+    expect(lengths[0]).toBeLessThan(5);
+    expect(past.goTo(past.endOf(1)).toString()).toBe("A page that was pasted in one go.\n\n");
+    expect(past.goTo(past.length).fingerprint()).toBe(text.fingerprint());
+    expect(past.goTo(1).toString()).toBe("A \n");
+  });
+
+  test("ends like the server on the recorded cases", () => {
+    for (const { ops, fingerprint } of cases as unknown as { ops: Op[]; fingerprint: string }[]) {
+      const past = new Past(ops.map((op, i) => ({ seq: i + 1, site: 1, createdAt: "", ops: [op] })));
+      past.goTo(past.length);
+      past.goTo(Math.floor(past.length / 3));
+      expect(past.goTo(past.length).fingerprint()).toBe(fingerprint);
+    }
   });
 });
 
