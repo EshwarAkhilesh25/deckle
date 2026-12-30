@@ -297,6 +297,10 @@ class Room implements Runnable {
 
   private void join(Join join) {
     Connection connection = join.connection();
+    if (connection.isClosing()) {
+      // Given up while it was waiting here. It must not take the place of its successor.
+      return;
+    }
     Role role = rooms.documents.role(id, connection.user.id()).orElse(null);
     if (role == null) {
       connection.refuse("no-access", "This document doesn't exist or isn't shared with you");

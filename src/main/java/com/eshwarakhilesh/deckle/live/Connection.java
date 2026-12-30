@@ -66,6 +66,10 @@ class Connection {
     }
   }
 
+  boolean isClosing() {
+    return closing != null;
+  }
+
   private void cut(CloseStatus status) {
     closing = status;
     outbox.clear();
