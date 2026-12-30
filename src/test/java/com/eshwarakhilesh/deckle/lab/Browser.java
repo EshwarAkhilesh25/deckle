@@ -164,6 +164,7 @@ public class Browser implements AutoCloseable {
         socket.abort();
       }
       socket = opened;
+      note("opened");
       if (site >= 0) {
         open.put("site", site).put("since", seq);
       }
@@ -175,7 +176,10 @@ public class Browser implements AutoCloseable {
     try {
       socket.sendText(TextJson.write(message), true).join();
     } catch (RuntimeException e) {
-      // The connection is gone. Whatever was not confirmed is sent again after reconnecting.
+      // The connection is gone, and this may be the only sign of it: Java doesn't always report a
+      // broken connection. Whatever was not confirmed is sent again after reconnecting.
+      note("could not send: " + e.getMessage());
+      welcomed = false;
     }
   }
 
@@ -256,6 +260,7 @@ public class Browser implements AutoCloseable {
         pending.removeIf(change -> change.n() <= received);
         lastN = Math.max(lastN, received);
         welcomed = true;
+        note("welcome by " + server + ", received " + received);
         pending.forEach(change -> submit(site, change));
       }
       case "changes" ->
@@ -286,6 +291,24 @@ public class Browser implements AutoCloseable {
     }
   }
 
+  private synchronized String describe() {
+    return "Tab %d on %s: welcomed %s, %d changes seen, %d of %d waiting, connection %s, history %s"
+        .formatted(
+            site, server, welcomed, seq, pending.size(), lastN,
+            socket == null ? "none" : socket.isOutputClosed() + "/" + socket.isInputClosed(),
+            String.join(", ", events));
+  }
+
+  /** The last things that happened to the connection, for finding out what went wrong. */
+  private final Deque<String> events = new ArrayDeque<>();
+
+  private synchronized void note(String event) {
+    events.add(System.nanoTime() / 1_000_000 % 1_000_000 + " " + event);
+    if (events.size() > 14) {
+      events.removeFirst();
+    }
+  }
+
   public void waitFor(BooleanSupplier condition, String what) {
     long end = System.nanoTime() + 20_000_000_000L;
     while (true) {
@@ -295,7 +318,7 @@ public class Browser implements AutoCloseable {
         }
       }
       if (System.nanoTime() > end) {
-        throw new AssertionError("Waited too long for " + what);
+        throw new AssertionError("Waited too long for " + what + ". " + describe());
       }
       try {
         Thread.sleep(5);
@@ -341,6 +364,7 @@ public class Browser implements AutoCloseable {
 
     @Override
     public CompletionStage<?> onClose(WebSocket source, int code, String reason) {
+      note((source == socket ? "closed " : "old closed ") + code);
       if (source == socket) {
         welcomed = false;
       }
@@ -349,6 +373,7 @@ public class Browser implements AutoCloseable {
 
     @Override
     public void onError(WebSocket source, Throwable error) {
+      note((source == socket ? "failed " : "old failed ") + error);
       if (source == socket) {
         welcomed = false;
       }

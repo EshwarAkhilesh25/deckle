@@ -96,7 +96,7 @@ class EditingTest {
     }
     long onVictim = tabs.stream().filter(tab -> tab.server.equals("server-3")).count();
     assertThat(onVictim).isPositive();
-    AtomicBoolean typing = new AtomicBoolean(true);
+    AtomicBoolean typing = new AtomicBoolean(true), done = new AtomicBoolean();
     List<String> words = java.util.Collections.synchronizedList(new ArrayList<>());
     try (ExecutorService people = Executors.newVirtualThreadPerTaskExecutor()) {
       for (int i = 0; i < tabs.size(); i++) {
@@ -111,10 +111,9 @@ class EditingTest {
           }
           return null;
         });
+        // Like a real browser, everybody reconnects whenever it is necessary.
         people.submit(() -> {
-          long end = System.nanoTime() + 30_000_000_000L;
-          while (typing.get() || !tab.settled()) {
-            assertThat(System.nanoTime()).as("time to deliver everything").isLessThan(end);
+          while (!done.get()) {
             Thread.sleep(20);
             if (!tab.connected()) {
               try {
@@ -128,14 +127,20 @@ class EditingTest {
           return null;
         });
       }
-      Thread.sleep(400);
-      cluster.crash(2);
-      Thread.sleep(400);
-      typing.set(false);
+      try {
+        Thread.sleep(400);
+        cluster.crash(2);
+        Thread.sleep(400);
+        typing.set(false);
+        assertSame(document, tabs);
+      } finally {
+        // The block around this one waits until everybody has stopped.
+        typing.set(false);
+        done.set(true);
+      }
     } finally {
       cluster.start(2);
     }
-    assertSame(document, tabs);
     String text = tabs.getFirst().text.toString();
     assertThat(words).hasSizeGreaterThan(300).allSatisfy(
         word -> assertThat(text.split(java.util.regex.Pattern.quote(word), -1)).as(word).hasSize(2));
