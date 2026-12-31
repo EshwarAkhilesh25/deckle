@@ -12,7 +12,13 @@ export function SignIn({ register, onEnter }: { register: boolean; onEnter: (me:
   // Only a public demo has guests.
   const [guests, setGuests] = useState<Guest[]>([]);
   const [guest, setGuest] = useState<Guest | null>(null);
-  useEffect(() => { call<Guest[]>("GET", "/guests").then(setGuests, () => {}); }, []);
+  useEffect(() => {
+    let timer = 0;
+    // The server may be restarting just now, so we don't give up after one attempt.
+    const ask = () => call<Guest[]>("GET", "/guests").then(setGuests, () => { timer = window.setTimeout(ask, 2000); });
+    ask();
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <main>
       <div className="enter">
@@ -31,7 +37,7 @@ export function SignIn({ register, onEnter }: { register: boolean; onEnter: (me:
             <div className="guests">
               <b>{guest && !register ? `Now press Sign in to enter as ${guest.name}` : "Just looking around? Use a demo account"}</b>
               <div>{guests.map((each) => <button key={each.email} type="button" className="button small quiet" aria-pressed={guest === each && !register} onClick={() => { setGuest(each); if (register) go("/sign-in"); }}>{each.name}</button>)}</div>
-              <p>Open Asha here and Ravi in a private window, and write in the same document. Everybody can use these accounts, so don't write anything private.</p>
+              <p>Open Eshwar here and Akhilesh in a private window, and write in the same document. Everybody can use these accounts, so don't write anything private.</p>
             </div>
           )}
           <p className="below">
@@ -44,8 +50,8 @@ export function SignIn({ register, onEnter }: { register: boolean; onEnter: (me:
         <div className="demo" aria-hidden="true">
           <Sheet>
             <h2>Launch day</h2>
-            <p>We open the doors at <s>nine</s> <mark className="a">half past eight<i>Asha</i></mark>, before the first train arrives.</p>
-            <p>Coffee is ready for everyone who helped to carry <mark className="b">chairs<i>Ravi</i></mark></p>
+            <p>We open the doors at <s>nine</s> <mark className="a">half past eight<i>Eshwar</i></mark>, before the first train arrives.</p>
+            <p>Coffee is ready for everyone who helped to carry <mark className="b">chairs<i>Akhilesh</i></mark></p>
           </Sheet>
         </div>
       </div>

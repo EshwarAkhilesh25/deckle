@@ -46,29 +46,29 @@ class HostedTest {
   @Test
   void theExamplesAreRealDocuments() {
     assertThat(new Browser(cluster.url()).json("GET", "/api/guests", null)).hasSize(2);
-    try (Browser asha = guest("asha"); Browser ravi = guest("ravi")) {
-      assertThat(asha.json("GET", "/api/documents", null)).hasSize(3);
-      JsonNode boat = boat(ravi);
+    try (Browser eshwar = guest("eshwar"); Browser akhilesh = guest("akhilesh")) {
+      assertThat(eshwar.json("GET", "/api/documents", null)).hasSize(3);
+      JsonNode boat = boat(akhilesh);
       assertThat(boat.get("role").stringValue()).isEqualTo("EDITOR");
       assertThat(boat.get("preview").stringValue()).contains("four minutes");
-      assertThat(asha.json("GET", "/api/documents?search=cedar", null)).hasSize(1);
-      JsonNode comments = asha.json("GET", "/api/documents/" + id(boat) + "/comments", null);
+      assertThat(eshwar.json("GET", "/api/documents?search=cedar", null)).hasSize(1);
+      JsonNode comments = eshwar.json("GET", "/api/documents/" + id(boat) + "/comments", null);
       assertThat(comments).hasSize(2);
-      asha.open(id(boat));
-      assertThat(asha.text.toString()).startsWith("How we built the boat\nIt started with a drawing").contains("find a bucket");
+      eshwar.open(id(boat));
+      assertThat(eshwar.text.toString()).startsWith("How we built the boat\nIt started with a drawing").contains("find a bucket");
       // New text goes on from there, and the other one sees it.
-      ravi.open(id(boat));
-      assertThat(asha.site).isGreaterThan(2);
-      ravi.type("Hello from Ravi. ", null);
-      asha.waitFor(() -> asha.text.toString().startsWith("Hello from Ravi. "), "Ravi's words");
+      akhilesh.open(id(boat));
+      assertThat(eshwar.site).isGreaterThan(2);
+      akhilesh.type("Hello from Akhilesh. ", null);
+      eshwar.waitFor(() -> eshwar.text.toString().startsWith("Hello from Akhilesh. "), "Akhilesh's words");
     }
   }
 
   @Test
   void aTicketOpensTheLiveConnectionFromThePage() {
-    try (Browser asha = guest("asha")) {
-      UUID boat = id(boat(asha));
-      String ticket = asha.json("GET", "/api/session/ticket", null).get("ticket").stringValue();
+    try (Browser eshwar = guest("eshwar")) {
+      UUID boat = id(boat(eshwar));
+      String ticket = eshwar.json("GET", "/api/session/ticket", null).get("ticket").stringValue();
       try (Browser elsewhere = new Browser(cluster.url()).openFrom(PAGE, ticket, boat)) {
         assertThat(elsewhere.role).isEqualTo("OWNER");
         assertThat(elsewhere.text.toString()).contains("cedar");

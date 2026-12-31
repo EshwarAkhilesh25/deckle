@@ -6,6 +6,6 @@ import java.util.List;
 public record Guest(String name, String email, String password) {
   public static final List<Guest> ALL =
       List.of(
-          new Guest("Asha", "asha@example.com", "demo-password"),
-          new Guest("Ravi", "ravi@example.com", "demo-password"));
+          new Guest("Eshwar", "eshwar@example.com", "demo-password"),
+          new Guest("Akhilesh", "akhilesh@example.com", "demo-password"));
 }
