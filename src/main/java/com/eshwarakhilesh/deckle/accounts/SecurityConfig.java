@@ -4,12 +4,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -20,8 +23,10 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 class SecurityConfig {
 
   @Bean
-  SecurityFilterChain security(HttpSecurity http, SecurityContextRepository contexts)
+  SecurityFilterChain security(
+      HttpSecurity http, SecurityContextRepository contexts, Tickets tickets)
       throws Exception {
+    var signedIn = AuthenticatedAuthorizationManager.<RequestAuthorizationContext>authenticated();
     return http
         // The session is a cookie, so every change must also prove it comes from our own pages.
         .csrf(csrf -> csrf.spa())
@@ -57,7 +62,19 @@ class SecurityConfig {
                 requests
                     .requestMatchers(HttpMethod.POST, "/api/accounts", "/api/session")
                     .permitAll()
-                    .requestMatchers("/api/**", "/live")
+                    .requestMatchers(HttpMethod.GET, "/api/guests")
+                    .permitAll()
+                    // A page at another address has no session here, but brings a ticket.
+                    .requestMatchers("/live")
+                    .access(
+                        (user, context) -> {
+                          String ticket = context.getRequest().getParameter("ticket");
+                          return new AuthorizationDecision(
+                              ticket != null
+                                  ? tickets.read(ticket).isPresent()
+                                  : signedIn.authorize(user, context).isGranted());
+                        })
+                    .requestMatchers("/api/**")
                     .authenticated()
                     .requestMatchers("/actuator/health/**")
                     .permitAll()

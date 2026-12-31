@@ -1,4 +1,4 @@
-import type { Role } from "../api";
+import { call, type Role } from "../api";
 import { SharedText, type Edit, type Id, type Op, type State } from "../engine/text";
 import { join, pack, type Change } from "./outbox";
 
@@ -74,6 +74,7 @@ export class Session {
   private flushTimer = 0;
   private retryTimer = 0;
   private retries = 0;
+  private attempt = 0;
   private lastHeard = 0;
   private pinger: number;
   private arrived: Extract<Message, { t: "changes" }>["list"] = [];
@@ -117,7 +118,16 @@ export class Session {
     clearTimeout(this.retryTimer);
     if (this.closed || this.view.paused || this.view.refusal) return;
     if (this.view.status !== "connecting") this.show({ status: "connecting" });
-    const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/live`);
+    const { VITE_LIVE_URL: elsewhere } = import.meta.env;
+    if (!elsewhere) return this.reach(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/live`);
+    // The browser doesn't send our cookie to another address, so we bring a ticket.
+    const attempt = ++this.attempt;
+    const current = (action: () => void) => !this.closed && !this.view.paused && !this.socket && attempt === this.attempt && action();
+    call<{ ticket: string }>("GET", "/session/ticket").then(({ ticket }) => current(() => this.reach(`${elsewhere}?ticket=${ticket}`)), () => current(() => this.lost()));
+  }
+
+  private reach(url: string) {
+    const socket = new WebSocket(url);
     this.socket = socket;
     this.lastHeard = Date.now();
     socket.onopen = () =>

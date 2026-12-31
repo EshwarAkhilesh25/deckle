@@ -47,6 +47,14 @@ public class AccountService {
     return row(email).map(row -> new SignedIn(row.id(), row.email(), row.name()));
   }
 
+  /** Who somebody is now, whatever their session says. */
+  public Optional<SignedIn> find(UUID id) {
+    return jdbc.sql("select id, email, name from accounts where id = :id")
+        .param("id", id)
+        .query(SignedIn.class)
+        .optional();
+  }
+
   /** Attempts are counted before the password is checked, so parallel guesses gain nothing. */
   public Optional<SignedIn> signIn(String email, String password) {
     String key = email.strip().toLowerCase();

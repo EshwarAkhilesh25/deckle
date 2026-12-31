@@ -1,5 +1,6 @@
 package com.eshwarakhilesh.deckle.accounts;
 
+import com.eshwarakhilesh.deckle.DeckleProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -47,10 +49,18 @@ class AccountController {
 
   private final AccountService accounts;
   private final SecurityContextRepository contexts;
+  private final Tickets tickets;
+  private final DeckleProperties settings;
 
-  AccountController(AccountService accounts, SecurityContextRepository contexts) {
+  AccountController(
+      AccountService accounts,
+      SecurityContextRepository contexts,
+      Tickets tickets,
+      DeckleProperties settings) {
     this.accounts = accounts;
     this.contexts = contexts;
+    this.tickets = tickets;
+    this.settings = settings;
   }
 
   @PostMapping("/api/accounts")
@@ -77,6 +87,18 @@ class AccountController {
   @GetMapping("/api/session")
   Me me(@AuthenticationPrincipal SignedIn user) {
     return Me.of(user);
+  }
+
+  /** For the live connection, if it goes to another address than this page. See Tickets. */
+  @GetMapping("/api/session/ticket")
+  Map<String, String> ticket(@AuthenticationPrincipal SignedIn user) {
+    return Map.of("ticket", tickets.issue(user));
+  }
+
+  /** The accounts that anybody may use. There are none unless this is a public demo. */
+  @GetMapping("/api/guests")
+  List<Guest> guests() {
+    return settings.demoAccounts() ? Guest.ALL : List.of();
   }
 
   private Me enter(

@@ -1,6 +1,8 @@
 package com.eshwarakhilesh.deckle.live;
 
+import com.eshwarakhilesh.deckle.DeckleProperties;
 import com.eshwarakhilesh.deckle.accounts.SignedIn;
+import com.eshwarakhilesh.deckle.accounts.Tickets;
 import com.eshwarakhilesh.deckle.text.Id;
 import com.eshwarakhilesh.deckle.text.TextJson;
 import java.util.UUID;
@@ -27,17 +29,31 @@ import tools.jackson.databind.JsonNode;
 class LiveSocket extends TextWebSocketHandler {
   private static final String CONNECTION = "connection";
   private final Rooms rooms;
+  private final Tickets tickets;
 
-  LiveSocket(Rooms rooms) {
+  LiveSocket(Rooms rooms, Tickets tickets) {
     this.rooms = rooms;
+    this.tickets = tickets;
   }
 
   @Override
   public void afterConnectionEstablished(WebSocketSession session) {
-    if (session.getPrincipal() instanceof Authentication authentication
-        && authentication.getPrincipal() instanceof SignedIn user) {
+    SignedIn user = who(session);
+    if (user != null) {
       session.getAttributes().put(CONNECTION, new Connection(session, user));
     }
+  }
+
+  /** By the ticket, if the page comes from another address, or else by the session cookie. */
+  private SignedIn who(WebSocketSession session) {
+    String query = session.getUri() == null ? null : session.getUri().getQuery();
+    if (query != null && query.startsWith("ticket=")) {
+      return tickets.read(query.substring("ticket=".length())).orElse(null);
+    }
+    return session.getPrincipal() instanceof Authentication authentication
+            && authentication.getPrincipal() instanceof SignedIn user
+        ? user
+        : null;
   }
 
   @Override
@@ -116,15 +132,22 @@ class LiveSocket extends TextWebSocketHandler {
   @EnableWebSocket
   static class Setup implements WebSocketConfigurer {
     private final Rooms rooms;
+    private final Tickets tickets;
+    private final DeckleProperties settings;
 
-    Setup(Rooms rooms) {
+    Setup(Rooms rooms, Tickets tickets, DeckleProperties settings) {
       this.rooms = rooms;
+      this.tickets = tickets;
+      this.settings = settings;
     }
 
-    /** Only pages from our own address may connect, which is the default and must stay so. */
+    /** Only our own pages may connect: those from this address, and from the ones in WEB_URLS. */
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-      registry.addHandler(new LiveSocket(rooms), "/live");
+      var handler = registry.addHandler(new LiveSocket(rooms, tickets), "/live");
+      if (!settings.webUrls().isEmpty()) {
+        handler.setAllowedOrigins(settings.webUrls().toArray(String[]::new));
+      }
     }
 
     @Bean

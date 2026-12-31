@@ -49,6 +49,10 @@ input:not([type=range], [type=checkbox]), select, textarea { background: #fff; b
 .enter h1 { font: 700 clamp(2.2rem, 4.6vw, 3.4rem)/1.04 var(--text); letter-spacing: -.028em; text-wrap: balance; }
 .enter h1 + p { font-size: 1.12rem; margin: 1.1rem 0 1.8rem; max-width: 26rem; }
 .below { margin-top: 1.3rem; }
+.guests { margin-top: 1.5rem; padding: 1rem 1.2rem; background: #fff; border-left: 6px solid var(--blue); } .guests > div { display: flex; gap: .6rem; margin: .7rem 0; } .guests p { color: var(--soft); font-size: .95rem; } .guests [aria-pressed=true] { background: var(--ink); color: #fff; }
+.loading { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: .5rem; padding: 1.5rem; text-align: center; color: var(--soft); } .loading b { font: 700 1.7rem/1.2 var(--text); color: var(--ink); }
+.loading i { width: 11rem; height: 4px; margin-top: .8rem; background: var(--line); overflow: hidden; } .loading i::before { content: ""; display: block; width: 40%; height: 100%; background: var(--red); animation: along 1.3s ease-in-out infinite alternate; }
+@keyframes along { to { transform: translateX(150%); } }
 .demo .paper { padding: 3.2rem 3.4rem 5rem; font: 1.25rem/2 var(--text); }
 .demo h2 { font-size: 2rem; margin-bottom: 1.2rem; letter-spacing: -.02em; }
 .demo p + p { margin-top: 1.3rem; }

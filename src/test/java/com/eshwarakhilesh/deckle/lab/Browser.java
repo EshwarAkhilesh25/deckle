@@ -150,14 +150,26 @@ public class Browser implements AutoCloseable {
 
   /** Continues after a lost connection: same tab, same numbers, unconfirmed changes first. */
   public void connect() {
+    connect(base, "");
+  }
+
+  /** The same from a page at another address, which brings a ticket. */
+  public Browser openFrom(String origin, String ticket, UUID document) {
+    this.document = document;
+    connect(origin, "?ticket=" + ticket);
+    waitFor(() -> welcomed || refused != null, "a welcome");
+    return this;
+  }
+
+  private void connect(String origin, String query) {
     welcomed = false;
     ObjectNode open =
         TextJson.MAPPER.createObjectNode().put("t", "open").put("document", document.toString());
     WebSocket opened =
         http.newWebSocketBuilder()
-            .header("Origin", base)
+            .header("Origin", origin)
             .connectTimeout(Duration.ofSeconds(5))
-            .buildAsync(URI.create(base.replace("http", "ws") + "/live"), new Listener())
+            .buildAsync(URI.create(base.replace("http", "ws") + "/live" + query), new Listener())
             .join();
     synchronized (this) {
       if (socket != null) {

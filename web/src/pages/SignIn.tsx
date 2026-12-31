@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { call, type Me } from "../api";
+import { useEffect, useState } from "react";
+import { call, type Guest, type Me } from "../api";
 import { go } from "../router";
 import { Form, Link, type FieldProps } from "../ui/kit";
 import { Sheet } from "../ui/Sheet";
@@ -9,6 +9,10 @@ const email: FieldProps = { name: "email", label: "Email", type: "email", autoCo
 export function SignIn({ register, onEnter }: { register: boolean; onEnter: (me: Me) => void }) {
   useEffect(() => { document.title = register ? "Create an account - Deckle" : "Sign in - Deckle"; }, [register]);
   const other = register ? "/sign-in" : "/register";
+  // Only a public demo has guests.
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [guest, setGuest] = useState<Guest | null>(null);
+  useEffect(() => { call<Guest[]>("GET", "/guests").then(setGuests, () => {}); }, []);
   return (
     <main>
       <div className="enter">
@@ -16,13 +20,20 @@ export function SignIn({ register, onEnter }: { register: boolean; onEnter: (me:
           <h1>Write it together, at the same time</h1>
           <p>Everybody types in the same document. Nobody waits, and nothing gets lost, even when the connection does.</p>
           <Form
-            key={other}
+            key={other + (guest?.email ?? "")}
             action={register ? "Create account" : "Sign in"}
             fields={register
               ? [{ name: "name", label: "Name", autoComplete: "name" }, email, { name: "password", label: "Password, at least 8 characters", type: "password", autoComplete: "new-password" }]
-              : [email, { name: "password", label: "Password", type: "password", autoComplete: "current-password" }]}
+              : [{ ...email, defaultValue: guest?.email }, { name: "password", label: "Password", type: "password", autoComplete: "current-password", defaultValue: guest?.password }]}
             onSubmit={async (values) => onEnter(await call<Me>("POST", register ? "/accounts" : "/session", values))}
           />
+          {guests.length > 0 && (
+            <div className="guests">
+              <b>{guest && !register ? `Now press Sign in to enter as ${guest.name}` : "Just looking around? Use a demo account"}</b>
+              <div>{guests.map((each) => <button key={each.email} type="button" className="button small quiet" aria-pressed={guest === each && !register} onClick={() => { setGuest(each); if (register) go("/sign-in"); }}>{each.name}</button>)}</div>
+              <p>Open Asha here and Ravi in a private window, and write in the same document. Everybody can use these accounts, so don't write anything private.</p>
+            </div>
+          )}
           <p className="below">
             {register ? "Already have an account? " : "New here? "}
             <a href={other} onClick={(event) => { event.preventDefault(); go(other); }}>{register ? "Sign in" : "Create an account"}</a>

@@ -1,5 +1,7 @@
 # Deckle
 
+**Live: https://deckle-eshwar.vercel.app** (the free server sleeps when nobody is there, so the first visit can take a minute or two)
+
 A document editor in which many people write at the same time. Everybody's text appears instantly, nobody ever waits for a lock, and nothing is lost when a connection breaks or a server dies in the middle of a sentence.
 
 The merging algorithm is written from scratch, in Java for the servers and in TypeScript for the browser. Around it are Spring Boot 4, PostgreSQL, Redis, WebSockets and React.
@@ -88,9 +90,24 @@ nginx, three servers, Redis and PostgreSQL start, and Deckle is at http://localh
 | `BUS` | `postgres` | How servers signal each other; `redis` for many people |
 | `REDIS_URL` | `redis://localhost:6379` | Used when `BUS` is `redis` |
 | `SERVER_NAME` | host name | Must be different for each server |
+| `DATABASE_URL` | none | Address, user and password in one, `postgresql://user:password@host/name`. Replaces the three others |
+| `DB_SCHEMA` | none | With `DATABASE_URL`: a schema of its own, to share a database with other apps |
+| `WEB_URLS` | none | If the page is hosted elsewhere: its addresses, separated by commas |
+| `TICKET_SECRET` | random | Signs tickets for the live connection. Needed with `WEB_URLS` and several servers |
+| `DEMO_ACCOUNTS` | `false` | Offers accounts that anybody may use, with fresh examples at every start |
+| `MAX_DOCUMENT_SIZE` | `1000000` | Characters a document may hold |
 | `COOKIE_SECURE` | `false` | Set to `true` when served over HTTPS |
 
 `/actuator/prometheus` offers metrics, only to programs on the same machine. If your load balancer runs there too, let it block this address as [nginx.conf](nginx.conf) does.
+
+## Put it on the internet
+
+The page can live on Vercel and the server on Render:
+
+1. **Render:** choose *New*, then *Blueprint*, and pick this repository. [render.yaml](render.yaml) describes the server. It expects a database named `teevra-db` in the same workspace and uses a schema of its own there. To give Deckle its own database, add one to the file.
+2. **Vercel:** import this repository and set the *Root Directory* to `web`. [web/vercel.json](web/vercel.json) does the rest.
+
+Requests go through Vercel, so the session cookie stays with the page. Vercel doesn't pass on WebSockets, so the live connection goes straight to the server, with a signed ticket that is valid for 30 seconds.
 
 ## Tests
 
@@ -98,7 +115,7 @@ nginx, three servers, Redis and PostgreSQL start, and Deckle is at http://localh
 ./gradlew build
 ```
 
-43 tests: 35 in Java and 8 in TypeScript. They start real servers with a real PostgreSQL and Redis, and nothing is mocked. Among them:
+46 tests: 38 in Java and 8 in TypeScript. They start real servers with a real PostgreSQL and Redis, and nothing is mocked. Among them:
 
 - 1,500 random editing sessions in which edits arrive in different orders
 - 40 recorded sessions that Java and TypeScript must merge to the same result

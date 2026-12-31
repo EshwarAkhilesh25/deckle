@@ -21,12 +21,16 @@ export async function call<T = void>(method: string, path: string, body?: unknow
     throw new Refusal(0, "Deckle can't be reached. Check your connection and try again.");
   }
   const text = await response.text();
-  const answer = text && response.headers.get("Content-Type")?.includes("json") ? JSON.parse(text) : null;
+  const isJson = response.headers.get("Content-Type")?.includes("json");
+  // A host may answer in place of a server that is still waking up, with a page of its own.
+  if (response.ok && text && !isJson) throw new Refusal(0, "Deckle is still waking up. Try again in a minute.");
+  const answer = text && isJson ? JSON.parse(text) : null;
   if (!response.ok) throw new Refusal(response.status, answer?.detail ?? "Something went wrong. Try again.", answer?.fields);
   return answer as T;
 }
 
 export type Me = { id: string; email: string; name: string };
+export type Guest = { name: string; email: string; password: string };
 export type Role = "OWNER" | "EDITOR" | "VIEWER";
 export type Summary = {
   id: string; title: string; preview: string; role: Role; ownerName: string; updatedAt: string; people: string[];

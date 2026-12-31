@@ -1,0 +1,35 @@
+# Hosts the server on Render. The web page is on Vercel, see web/vercel.json.
+# Render gives away one small database per workspace. It belongs to Teevra (teevra-db), and Deckle
+# lives in a schema of its own there.
+services:
+  - type: web
+    name: deckle-eshwar
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: teevra-db, property: connectionString }
+      - key: DB_SCHEMA
+        value: deckle
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: TICKET_SECRET
+        generateValue: true
+      - key: WEB_URLS
+        value: https://deckle-eshwar.vercel.app,https://deckle-eshwar.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DEMO_ACCOUNTS
+        value: "true"
+      # A free server has a tenth of a processor and 512 MB of memory.
+      - key: MAX_DOCUMENT_SIZE
+        value: "150000"
+      - key: ENDPOINTS
+        value: health
+      - key: JAVA_TOOL_OPTIONS
+        value: >-
+          -Xmx200m -Xss512k -XX:MaxMetaspaceSize=130m -XX:ReservedCodeCacheSize=48m
+          -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Djdk.virtualThreadScheduler.parallelism=4
