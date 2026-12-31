@@ -1,6 +1,5 @@
 # Hosts the server on Render. The web page is on Vercel, see web/vercel.json.
-# Render gives away one small database per workspace. It belongs to Teevra (teevra-db), and Deckle
-# lives in a schema of its own there.
+# Deckle may share a database with other apps, because it lives in a schema of its own there.
 services:
   - type: web
     name: deckle-eshwar
@@ -10,8 +9,9 @@ services:
     healthCheckPath: /actuator/health
     autoDeployTrigger: checksPass
     envVars:
+      # The address of a free Neon database (neon.com). Entered in the dashboard of Render, never here.
       - key: DATABASE_URL
-        fromDatabase: { name: teevra-db, property: connectionString }
+        sync: false
       - key: DB_SCHEMA
         value: deckle
       - key: DB_POOL_SIZE

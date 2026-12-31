@@ -34,7 +34,9 @@ public class DeckleApplication {
         "spring.datasource.url",
         "jdbc:postgresql://%s%s%s%s"
             .formatted(
-                uri.getHost(),
+                // Neon also offers an address that shares connections. Signals between servers need a
+                // connection of their own, so we take the direct one.
+                uri.getHost().replace("-pooler.", "."),
                 uri.getPort() < 0 ? "" : ":" + uri.getPort(),
                 uri.getPath(),
                 options.isEmpty() ? "" : "?" + options));

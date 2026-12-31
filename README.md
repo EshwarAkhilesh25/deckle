@@ -102,10 +102,11 @@ nginx, three servers, Redis and PostgreSQL start, and Deckle is at http://localh
 
 ## Put it on the internet
 
-The page can live on Vercel and the server on Render:
+The page can live on Vercel, the server on Render and the database on Neon. All three have free plans:
 
-1. **Render:** choose *New*, then *Blueprint*, and pick this repository. [render.yaml](render.yaml) describes the server. It expects a database named `teevra-db` in the same workspace and uses a schema of its own there. To give Deckle its own database, add one to the file.
-2. **Vercel:** import this repository and set the *Root Directory* to `web`. [web/vercel.json](web/vercel.json) does the rest.
+1. **Neon:** create a project in Singapore and copy its connection string.
+2. **Render:** choose *New*, then *Blueprint*, and pick this repository. [render.yaml](render.yaml) describes the server. Enter the connection string as `DATABASE_URL`.
+3. **Vercel:** import this repository and set the *Root Directory* to `web`. [web/vercel.json](web/vercel.json) does the rest.
 
 Requests go through Vercel, so the session cookie stays with the page. Vercel doesn't pass on WebSockets, so the live connection goes straight to the server, with a signed ticket that is valid for 30 seconds.
 

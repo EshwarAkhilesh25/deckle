@@ -84,8 +84,8 @@ class HostedTest {
   @Test
   void aSharedDatabaseIsDividedBySchemas() {
     try {
-      DeckleApplication.useDatabaseUrl("postgresql://me:p%40ss+w@db.example:5433/apps", "deckle");
-      assertThat(System.getProperty("spring.datasource.url")).isEqualTo("jdbc:postgresql://db.example:5433/apps?currentSchema=deckle");
+      DeckleApplication.useDatabaseUrl("postgresql://me:p%40ss+w@db-pooler.example:5433/apps?channel_binding=require", "deckle");
+      assertThat(System.getProperty("spring.datasource.url")).isEqualTo("jdbc:postgresql://db.example:5433/apps?channel_binding=require&currentSchema=deckle");
       assertThat(System.getProperty("spring.datasource.password")).isEqualTo("p@ss+w");
       assertThat(System.getProperty("spring.flyway.schemas")).isEqualTo("deckle");
     } finally {
