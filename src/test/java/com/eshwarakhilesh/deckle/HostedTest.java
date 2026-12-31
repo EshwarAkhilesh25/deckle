@@ -46,9 +46,9 @@ class HostedTest {
   @Test
   void theExamplesAreRealDocuments() {
     assertThat(new Browser(cluster.url()).json("GET", "/api/guests", null)).hasSize(2);
-    try (Browser eshwar = guest("eshwar"); Browser akhilesh = guest("akhilesh")) {
+    try (Browser eshwar = guest("eshwar"); Browser nikhil = guest("nikhil")) {
       assertThat(eshwar.json("GET", "/api/documents", null)).hasSize(3);
-      JsonNode boat = boat(akhilesh);
+      JsonNode boat = boat(nikhil);
       assertThat(boat.get("role").stringValue()).isEqualTo("EDITOR");
       assertThat(boat.get("preview").stringValue()).contains("four minutes");
       assertThat(eshwar.json("GET", "/api/documents?search=cedar", null)).hasSize(1);
@@ -57,10 +57,10 @@ class HostedTest {
       eshwar.open(id(boat));
       assertThat(eshwar.text.toString()).startsWith("How we built the boat\nIt started with a drawing").contains("find a bucket");
       // New text goes on from there, and the other one sees it.
-      akhilesh.open(id(boat));
+      nikhil.open(id(boat));
       assertThat(eshwar.site).isGreaterThan(2);
-      akhilesh.type("Hello from Akhilesh. ", null);
-      eshwar.waitFor(() -> eshwar.text.toString().startsWith("Hello from Akhilesh. "), "Akhilesh's words");
+      nikhil.type("Hello from Nikhil. ", null);
+      eshwar.waitFor(() -> eshwar.text.toString().startsWith("Hello from Nikhil. "), "Nikhil's words");
     }
   }
 

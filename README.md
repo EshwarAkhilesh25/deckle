@@ -30,7 +30,7 @@ You need JDK 21 to 24 and Node.js 22 or later:
 ./gradlew bootTestRun     # on Windows, double-click run-demo.bat
 ```
 
-This starts three servers, a load balancer and a temporary database. Open http://localhost:8090 and sign in as `eshwar@example.com`, and in a private window as `akhilesh@example.com`. The password is `demo-password`.
+This starts three servers, a load balancer and a temporary database. Open http://localhost:8090 and sign in as `eshwar@example.com`, and in a private window as `nikhil@example.com`. The password is `demo-password`.
 
 A short tour starts the first time you open the app. The handbook at http://localhost:8090/handbook explains every feature, with steps and pictures.
 

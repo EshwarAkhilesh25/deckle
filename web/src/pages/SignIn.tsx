@@ -37,7 +37,7 @@ export function SignIn({ register, onEnter }: { register: boolean; onEnter: (me:
             <div className="guests">
               <b>{guest && !register ? `Now press Sign in to enter as ${guest.name}` : "Just looking around? Use a demo account"}</b>
               <div>{guests.map((each) => <button key={each.email} type="button" className="button small quiet" aria-pressed={guest === each && !register} onClick={() => { setGuest(each); if (register) go("/sign-in"); }}>{each.name}</button>)}</div>
-              <p>Open Eshwar here and Akhilesh in a private window, and write in the same document. Everybody can use these accounts, so don't write anything private.</p>
+              <p>Open Eshwar here and Nikhil in a private window, and write in the same document. Everybody can use these accounts, so don't write anything private.</p>
             </div>
           )}
           <p className="below">
@@ -51,7 +51,7 @@ export function SignIn({ register, onEnter }: { register: boolean; onEnter: (me:
           <Sheet>
             <h2>Launch day</h2>
             <p>We open the doors at <s>nine</s> <mark className="a">half past eight<i>Eshwar</i></mark>, before the first train arrives.</p>
-            <p>Coffee is ready for everyone who helped to carry <mark className="b">chairs<i>Akhilesh</i></mark></p>
+            <p>Coffee is ready for everyone who helped to carry <mark className="b">chairs<i>Nikhil</i></mark></p>
           </Sheet>
         </div>
       </div>
