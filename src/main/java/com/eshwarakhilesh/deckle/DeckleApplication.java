@@ -25,9 +25,10 @@ public class DeckleApplication {
     }
     URI uri = URI.create(address);
     String[] user = uri.getRawUserInfo().split(":", 2);
-    String options = uri.getRawQuery() == null ? "" : uri.getRawQuery();
+    String options = uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery();
     if (schema != null && !schema.isBlank()) {
-      options += (options.isEmpty() ? "" : "&") + "currentSchema=" + schema;
+      // Set on every connection. Neon ignores a schema in the address.
+      System.setProperty("spring.datasource.hikari.schema", schema);
       System.setProperty("spring.flyway.schemas", schema);
     }
     System.setProperty(
@@ -39,7 +40,7 @@ public class DeckleApplication {
                 uri.getHost().replace("-pooler.", "."),
                 uri.getPort() < 0 ? "" : ":" + uri.getPort(),
                 uri.getPath(),
-                options.isEmpty() ? "" : "?" + options));
+                options));
     System.setProperty("spring.datasource.username", decode(user[0]));
     System.setProperty("spring.datasource.password", decode(user[1]));
   }
