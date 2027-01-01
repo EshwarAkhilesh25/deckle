@@ -31,7 +31,7 @@ public class Demo {
     }));
     write(cluster);
     System.out.printf(
-        "%n  Deckle is running at %s%n%n  Sign in as eshwar@example.com or nikhil@example.com%n"
+        "%n  Deckle is running at %s%n%n  Sign in as meera@example.com or daniel@example.com%n"
             + "  Password: %s%n%n",
         cluster.url(), PASSWORD);
     if (System.getProperty("os.name").startsWith("Windows")) {
@@ -54,19 +54,19 @@ public class Demo {
 
   private static void write(Cluster cluster) {
     AccountService accounts = cluster.bean(AccountService.class);
-    accounts.register("eshwar@example.com", "Eshwar", PASSWORD);
-    accounts.register("nikhil@example.com", "Nikhil", PASSWORD);
-    try (Browser eshwar = new Browser(cluster.url()).signIn("eshwar@example.com", PASSWORD);
-        Browser nikhil = new Browser(cluster.url()).signIn("nikhil@example.com", PASSWORD)) {
-      UUID notes = eshwar.create("Reading group, June");
-      try (Browser tab = eshwar.tab(cluster.url()).open(notes)) {
+    accounts.register("meera@example.com", "Meera", PASSWORD);
+    accounts.register("daniel@example.com", "Daniel", PASSWORD);
+    try (Browser meera = new Browser(cluster.url()).signIn("meera@example.com", PASSWORD);
+        Browser daniel = new Browser(cluster.url()).signIn("daniel@example.com", PASSWORD)) {
+      UUID notes = meera.create("Reading group, June");
+      try (Browser tab = meera.tab(cluster.url()).open(notes)) {
         type(tab, "We meet on the second Thursday, at six, in the room above the bakery.\n\nThis month: one short story each, no longer than ten pages. Bring a copy for everyone.", 12);
       }
-      nikhil.invite(nikhil.create("Packing list"), "Eshwar", "VIEWER");
-      UUID plan = eshwar.create("How we built the boat");
-      eshwar.invite(plan, "Nikhil", "EDITOR");
-      try (Browser a = eshwar.tab(cluster.url()).open(plan);
-          Browser r = nikhil.tab(cluster.url()).open(plan)) {
+      daniel.invite(daniel.create("Packing list"), "Meera", "VIEWER");
+      UUID plan = meera.create("How we built the boat");
+      meera.invite(plan, "Daniel", "EDITOR");
+      try (Browser a = meera.tab(cluster.url()).open(plan);
+          Browser r = daniel.tab(cluster.url()).open(plan)) {
         type(a, "How we built the boat\n", 3);
         block(a, "How we built the boat", Map.of("header", 1));
         type(a, "It started with a drawing on the back of a train ticket. Neither of us had ever built anything larger than a shelf.\n", 4);
@@ -98,11 +98,11 @@ public class Demo {
   }
 
   private static void both(Browser a, Browser r) {
-    a.waitFor(a::settled, "Eshwar's receipts");
-    r.waitFor(r::settled, "Nikhil's receipts");
+    a.waitFor(a::settled, "Meera's receipts");
+    r.waitFor(r::settled, "Daniel's receipts");
     long last = Math.max(a.seq, r.seq);
-    a.waitFor(() -> a.seq >= last, "Nikhil's changes");
-    r.waitFor(() -> r.seq >= last, "Eshwar's changes");
+    a.waitFor(() -> a.seq >= last, "Daniel's changes");
+    r.waitFor(() -> r.seq >= last, "Meera's changes");
   }
 
   private static void type(Browser tab, String content, int letters) {
